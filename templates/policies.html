@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% set page_title = "Policy Versions" %}
+{% set page_subtitle = "" %}
+{% block content %}
+<div class="stack">
+  <div class="summary-grid">
+    <div class="summary-tile"><div class="kicker">Total</div><div class="main">{{ policies|length }}</div></div>
+    <div class="summary-tile"><div class="kicker">Active</div><div class="main">{{ 1 if active_policy else 0 }}</div></div>
+  </div>
+
+  <div class="split-card">
+    <section class="surface">
+      <div class="section-head">
+        <h3>Create Version</h3>
+      </div>
+      <form method="post" class="stack">
+        <label>Title <input name="title" value="Asset Usage and Compliance Policy" required></label>
+        <label>Version <input name="version" placeholder="v1.1" required></label>
+        <label>Policy Body <textarea name="body" required>{% if active_policy %}{{ active_policy.body }}{% endif %}</textarea></label>
+        <label><input type="checkbox" name="published" value="1"> Publish immediately</label>
+        <button class="btn primary" type="submit">Save Version</button>
+      </form>
+    </section>
+
+    <section class="surface">
+      <div class="section-head">
+        <h3>Active Version</h3>
+      </div>
+      {% if active_policy %}
+      <div class="policy-summary">
+        <div style="font-weight: 800;">{{ active_policy.title }}</div>
+        <div class="help">Version {{ active_policy.version }}</div>
+        <div class="help" style="margin-top: 12px;">{{ active_policy.body[:320] }}{% if active_policy.body|length > 320 %}...{% endif %}</div>
+        <div class="actions" style="margin-top: 16px;">
+          <a class="btn secondary" href="/policy/reader" target="_blank">Preview</a>
+          <a class="btn secondary" href="/policy/current" target="_blank">PDF</a>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state">No active policy version available.</div>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="surface">
+    <div class="section-head">
+      <h3>Version Register</h3>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Version</th><th>Title</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for policy in policies %}
+          <tr>
+            <td>{{ policy.version }}</td>
+            <td>{{ policy.title }}</td>
+            <td><span class="badge">{{ "published" if policy.published else "draft" }}</span></td>
+            <td>
+              <div class="actions">
+                {% if not policy.published %}
+                <form method="post" action="/policies/{{ policy.id }}/publish">
+                  <button class="btn secondary" type="submit" data-confirm="Publish this version and replace the current active version?">Publish</button>
+                </form>
+                {% endif %}
+                <form method="post" action="/policies/{{ policy.id }}/clone">
+                  <button class="btn ghost" type="submit">Clone Draft</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4"><div class="empty-state">No policy versions available.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

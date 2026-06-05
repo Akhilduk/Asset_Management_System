@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% set page_title = "Allocations" %}
+{% set page_subtitle = "" %}
+{% block content %}
+<div class="stack">
+  {% if current_user.role in ["hardware_admin", "super_admin"] %}
+  <section class="surface">
+    <div class="section-head">
+      <h3>New Allocation</h3>
+    </div>
+    <form method="post" class="form-grid">
+      <label>Asset
+        <select name="asset_id">{% for asset in assets %}<option value="{{ asset.id }}">{{ asset.asset_code }} - {{ asset.name }}</option>{% endfor %}</select>
+      </label>
+      <label>Employee
+        <select name="employee_id">{% for employee in employees %}<option value="{{ employee.id }}">{{ employee.full_name }}</option>{% endfor %}</select>
+      </label>
+      <label style="grid-column: 1 / -1;">Remarks <textarea name="remarks"></textarea></label>
+      <div class="actions" style="grid-column: 1 / -1;"><button class="btn primary" type="submit">Submit</button></div>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if current_user.role == "employee" and policy_sample_available %}
+  <section class="surface">
+    <div class="section-head">
+      <h3>Policy and Agreement</h3>
+      <div class="actions">
+        <a class="btn secondary" href="/policy/reader" target="_blank">Reader</a>
+        <a class="btn secondary" href="{{ policy_sample_url }}" target="_blank">PDF</a>
+      </div>
+    </div>
+    {% if active_policy %}
+    <div class="help" style="margin-bottom: 14px;">{{ active_policy.title }} - Version {{ active_policy.version }}</div>
+    {% endif %}
+    <div class="stack" style="gap: 10px;">
+      {% for item in policy_terms %}
+      <div class="help">{{ loop.index }}. {{ item }}</div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="surface">
+    <div class="section-head">
+      <h3>Allocation Register</h3>
+      <div class="toolbar">
+        <input class="search-box" data-table-search="allocations-table" placeholder="Search">
+        <select data-table-status="allocations-table">
+          <option value="">All</option>
+          <option value="submitted">Submitted</option>
+          <option value="pending_signature">Pending signature</option>
+          <option value="signed">Signed</option>
+          <option value="sent_back">Sent back</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="allocations-table">
+        <thead><tr><th>Asset</th><th>Employee</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for item in allocations %}
+          <tr data-status="{{ item.status }}">
+            <td>{{ item.asset.asset_code }}<br><span class="help">{{ item.asset.name }}</span></td>
+            <td>{{ item.employee.full_name }}</td>
+            <td><span class="badge">{{ item.status }}</span></td>
+            <td>
+              {% if current_user.role in ["hr_admin", "super_admin"] and item.status in ["submitted", "sent_back"] %}
+              <form method="post" action="/allocations/{{ item.id }}/decision" class="stack">
+                <label>Policy
+                  <select name="policy_id">
+                    {% for policy in policies %}<option value="{{ policy.id }}">{{ policy.version }} - {{ policy.title }}</option>{% endfor %}
+                  </select>
+                </label>
+                <label>Remarks <input name="remarks"></label>
+                <div class="actions">
+                  <button class="btn success" name="decision" value="approve">Approve</button>
+                  <button class="btn warning" name="decision" value="send_back" data-confirm="Send this allocation back?">Send Back</button>
+                  <button class="btn danger" name="decision" value="reject" data-confirm="Reject this allocation?">Reject</button>
+                </div>
+              </form>
+              {% elif current_user.role == "employee" and item.status == "pending_signature" %}
+              <div class="actions" style="margin-bottom: 10px;">
+                <a class="btn secondary" href="/policy/reader?allocation_id={{ item.id }}" target="_blank">Open Agreement</a>
+              </div>
+              <form method="post" action="/allocations/{{ item.id }}/send-otp" class="actions">
+                <button
+                  class="btn secondary"
+                  type="submit"
+                  {% if otp_state.get(item.id) and otp_state.get(item.id).cooldown_remaining > 0 %}disabled{% endif %}
+                  {% if otp_state.get(item.id) %}data-resend-at="{{ otp_state.get(item.id).resend_available_at }}"{% endif %}
+                >
+                  Send OTP
+                </button>
+              </form>
+              <form method="post" action="/allocations/{{ item.id }}/sign" class="actions" style="margin-top: 10px;">
+                <input name="otp_code" placeholder="6-digit OTP" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" required>
+                <button class="btn primary" type="submit" data-confirm="Sign this allocation?">Sign</button>
+              </form>
+              {% set otp_info = otp_state.get(item.id) %}
+              <div class="panel-note" style="margin-top: 10px;">
+                {% if otp_info %}
+                OTP expires at {{ otp_info.expires_at }}.
+                {% if otp_info.otp_code %} Demo OTP: <span class="mono">{{ otp_info.otp_code }}</span>. {% endif %}
+                {% if otp_info.cooldown_remaining > 0 %} Resend in <span class="countdown" data-countdown="{{ otp_info.resend_available_at }}">{{ otp_info.cooldown_remaining }}s</span>.{% endif %}
+                {% else %}
+                No active OTP.
+                {% endif %}
+              </div>
+              {% elif item.status == "signed" %}
+              {% set doc = document_map.get(item.id) %}
+              {% if doc %}
+              <a href="/documents/{{ doc.id }}/view">View signed record</a>
+              {% else %}
+              <span class="help">Signed</span>
+              {% endif %}
+              {% else %}
+              <span class="help">{{ item.remarks or "-" }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4"><div class="empty-state">No allocations available.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if demo_otp_mode %}
+    <div class="panel-note" style="margin-top: 14px;">Demo OTP mode is enabled.</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

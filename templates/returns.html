@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% set page_title = "Return and Exit Clearance" %}
+{% set page_subtitle = "Return initiation, QR verification, condition capture, liability and no-dues closure." %}
+{% block content %}
+<div class="stack">
+  <div class="summary-grid">
+    <div class="summary-tile"><div class="kicker">Return Cases</div><div class="main">{{ returns|length }}</div><div class="sub">Initiated return records</div></div>
+    <div class="summary-tile"><div class="kicker">Eligible Assets</div><div class="main">{{ assets|length }}</div><div class="sub">Assets available for this workflow</div></div>
+  </div>
+
+  <section class="surface">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Clearance Intake</div>
+        <h3>Initiate Return</h3>
+      </div>
+    </div>
+    <form method="post" class="form-grid">
+      <label>Asset
+        <select name="asset_id">{% for asset in assets %}<option value="{{ asset.id }}">{{ asset.asset_code }} - {{ asset.name }}</option>{% endfor %}</select>
+      </label>
+      <label style="grid-column: 1 / -1;">Reason <textarea name="reason" required></textarea></label>
+      <div class="actions" style="grid-column: 1 / -1;"><button class="btn primary" type="submit">Initiate</button></div>
+    </form>
+  </section>
+
+  <section class="surface">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Verification Queue</div>
+        <h3>Return Register</h3>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Asset</th><th>Employee</th><th>Status</th><th>Verification</th></tr></thead>
+        <tbody>
+          {% for item in returns %}
+          <tr>
+            <td>{{ item.asset.asset_code }}</td>
+            <td>{{ item.employee.full_name }}</td>
+            <td><span class="badge">{{ item.status }}</span><br><span class="help">{{ item.exit_clearance_status }}</span></td>
+            <td>
+              <div class="help">{{ item.reason }}</div>
+              {% if current_user.role in ["hardware_admin", "hr_admin", "super_admin"] %}
+              <form method="post" action="/returns/{{ item.id }}/verify" class="stack" style="margin-top: 12px;">
+                <label>Condition Notes <input name="condition_notes" required></label>
+                <label><input type="checkbox" name="qr_verified" value="1"> QR verified</label>
+                <label>Liability Amount <input type="number" name="liability_amount" value="0"></label>
+                <label>Exit Clearance
+                  <select name="exit_clearance_status">
+                    <option value="pending">Pending</option>
+                    <option value="completed">Completed</option>
+                    <option value="liability_open">Liability Open</option>
+                  </select>
+                </label>
+                <button class="btn secondary" type="submit" data-confirm="Finalize return verification and update clearance status?">Verify Return</button>
+              </form>
+              {% else %}
+              {{ item.condition_notes or "-" }}
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          {% if returns|length == 0 %}
+          <tr><td colspan="4"><div class="empty-state">No return or exit-clearance cases yet. Once initiated, each case will remain traceable here.</div></td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

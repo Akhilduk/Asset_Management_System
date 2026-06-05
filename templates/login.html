@@ -1,0 +1,42 @@
+{% extends "public_base.html" %}
+{% set title = "Login - CDIPD Asset Management" %}
+{% block content %}
+<div class="login-shell">
+  <section class="login-showcase">
+    <div class="kicker" style="color: rgba(243,245,238,0.66);">Secure Access</div>
+    <div class="title" style="margin-top: 10px;">Sign in to the production workspace.</div>
+    <div class="subtitle">Role-based access for operations, HR approval, audit, and management visibility.</div>
+
+    <div class="surface tight" style="margin-top: 22px; background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.08);">
+      <div class="section-head">
+        <h3 style="color: #f3f5ee;">Demo Accounts</h3>
+      </div>
+      <div class="credential-list">
+        <div class="credential-item"><span>Super Admin</span><span class="mono">superadmin@cdipd.local</span></div>
+        <div class="credential-item"><span>Hardware Admin</span><span class="mono">hardware@cdipd.local</span></div>
+        <div class="credential-item"><span>HR Admin</span><span class="mono">hr@cdipd.local</span></div>
+        <div class="credential-item"><span>Employee</span><span class="mono">employee@cdipd.local</span></div>
+        <div class="credential-item"><span>Director</span><span class="mono">director@cdipd.local</span></div>
+        <div class="credential-item"><span>Auditor</span><span class="mono">auditor@cdipd.local</span></div>
+      </div>
+      <div class="help" style="color: rgba(243,245,238,0.72); margin-top: 12px;">Password: <span class="mono">password</span></div>
+    </div>
+  </section>
+
+  <section class="login-card">
+    <div class="kicker">Account Login</div>
+    <div class="title" style="font-size: 1.9rem; margin-top: 8px;">Welcome back</div>
+    <form method="post" class="stack" style="margin-top: 22px;">
+      <label>Email Address <input type="email" name="email" placeholder="name@cdipd.local" autocomplete="username" required></label>
+      <label>Password <input type="password" name="password" placeholder="Enter password" minlength="8" autocomplete="current-password" required></label>
+      {% if error %}<div class="error">{{ error }}</div>{% endif %}
+      <button class="btn primary" type="submit">Sign In</button>
+    </form>
+    {% if policy_sample_available %}
+    <div class="actions" style="margin-top: 16px;">
+      <a class="btn secondary" href="/policy/reader" target="_blank">Open Policy Reader</a>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% set page_title = "User Management" %}
+{% set page_subtitle = "Seeded RBAC users plus new internal users for demo mode." %}
+{% block content %}
+<div class="stack">
+  <div class="summary-grid">
+    <div class="summary-tile">
+      <div class="kicker">Total Users</div>
+      <div class="main">{{ users|length }}</div>
+      <div class="sub">Internal demo users and seeded roles</div>
+    </div>
+    <div class="summary-tile">
+      <div class="kicker">Role Coverage</div>
+      <div class="main">6</div>
+      <div class="sub">Employee, HR, hardware, director, auditor, admin</div>
+    </div>
+  </div>
+
+  <div class="split-card">
+    <section class="surface">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Identity Setup</div>
+          <h3>Create User</h3>
+        </div>
+      </div>
+    <form method="post" class="form-grid">
+      <label>Full Name <input name="full_name" minlength="3" required></label>
+      <label>Email <input type="email" name="email" required></label>
+      <label>Employee Code <input name="employee_code" pattern="EMP-[0-9]{3,}" placeholder="EMP-009" required></label>
+      <label>Role
+        <select name="role">
+          <option value="employee">Employee</option>
+          <option value="hardware_admin">Hardware Admin</option>
+          <option value="hr_admin">HR Admin</option>
+          <option value="director">Director</option>
+          <option value="auditor">Auditor</option>
+          <option value="super_admin">Super Admin</option>
+        </select>
+      </label>
+      <label>Password <input type="password" name="password" minlength="8" required></label>
+      <div class="actions"><button class="btn primary" type="submit">Create User</button></div>
+    </form>
+    </section>
+
+    <section class="surface">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Access Model</div>
+          <h3>RBAC Reference</h3>
+        </div>
+      </div>
+      <div class="chip-row">
+        <span class="chip">Super Admin</span>
+        <span class="chip">HR Admin</span>
+        <span class="chip">Hardware Admin</span>
+        <span class="chip">Employee</span>
+        <span class="chip">Director</span>
+        <span class="chip">Auditor</span>
+      </div>
+      <div class="panel-note" style="margin-top: 16px;">
+        New users are created inside the internal user master. This keeps the demo independent from HRMS and SSO while preserving the same role model.
+      </div>
+    </section>
+  </div>
+
+  <section class="surface">
+    <div class="section-head">
+      <h3>Users</h3>
+      <div class="toolbar">
+        <input class="search-box" data-table-search="users-table" placeholder="Search by name, role, or email">
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="users-table">
+        <thead><tr><th>Name</th><th>Role</th><th>Email</th></tr></thead>
+        <tbody>
+          {% for user in users %}
+          <tr data-status="{{ user.role }}"><td>{{ user.full_name }}</td><td>{{ user.role.replace("_", " ").title() }}</td><td>{{ user.email }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

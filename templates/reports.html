@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% set page_title = "Reports" %}
+{% set page_subtitle = "" %}
+{% block content %}
+<div class="stack">
+  <div class="summary-grid">
+    <div class="summary-tile"><div class="kicker">Total Assets</div><div class="main">{{ report_summary.total_assets }}</div></div>
+    <div class="summary-tile"><div class="kicker">Active</div><div class="main">{{ report_summary.active_assets }}</div></div>
+    <div class="summary-tile"><div class="kicker">Idle</div><div class="main">{{ report_summary.idle_assets }}</div></div>
+    <div class="summary-tile"><div class="kicker">Open Tickets</div><div class="main">{{ report_summary.open_tickets }}</div></div>
+    <div class="summary-tile"><div class="kicker">Signed</div><div class="main">{{ report_summary.signed_allocations }}</div></div>
+    <div class="summary-tile"><div class="kicker">QR Deviations</div><div class="main">{{ report_summary.scan_deviations }}</div></div>
+  </div>
+
+  <section class="surface">
+    <div class="actions">
+      <a class="btn secondary" href="/reports/export/assets">Export Asset CSV</a>
+      <a class="btn secondary" href="/reports/export/audit">Export Audit CSV</a>
+    </div>
+  </section>
+
+  <section class="surface">
+    <div class="section-head">
+      <h3>Master Asset Ledger</h3>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Asset</th><th>Status</th><th>Location</th><th>Holder</th><th>Open</th></tr></thead>
+        <tbody>
+          {% for asset in reports.asset_health %}
+          <tr>
+            <td>{{ asset.asset_code }} - {{ asset.name }}</td>
+            <td>{{ asset.status }}</td>
+            <td>{{ asset.location.name }}</td>
+            <td>{{ holder_map[asset.id] }}</td>
+            <td><a href="/assets/{{ asset.id }}/history">History</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5"><div class="empty-state">No asset data available.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="surface">
+    <div class="section-head">
+      <h3>Employee Asset Profile</h3>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Employee</th><th>Asset</th><th>Status</th><th>Document</th></tr></thead>
+        <tbody>
+          {% for item in reports.employee_profiles %}
+          <tr>
+            <td>{{ item.employee.full_name }}</td>
+            <td>{{ item.asset.asset_code }}</td>
+            <td>{{ item.status }}</td>
+            <td>
+              {% set doc = document_map.get(item.id) %}
+              {% if doc %}
+              <a href="/documents/{{ doc.id }}/view">View</a>
+              {% else %}
+              <span class="help">-</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4"><div class="empty-state">No employee allocation history available.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="surface">
+    <div class="section-head">
+      <h3>Signed Documents</h3>
+      <a class="btn secondary" href="/documents">Repository</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Document</th><th>Employee</th><th>Asset</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for item in reports.documents %}
+          <tr>
+            <td>{{ item.document_number }}</td>
+            <td>{{ item.allocation.employee.full_name }}</td>
+            <td>{{ item.allocation.asset.asset_code }}</td>
+            <td>
+              <div class="actions">
+                <a href="/documents/{{ item.id }}/view">View</a>
+                <a href="/documents/{{ item.id }}">PDF</a>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4"><div class="empty-state">No signed documents available.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="surface">
+    <div class="section-head">
+      <h3>Operational Tracking</h3>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Type</th><th>Reference</th><th>Status</th><th>Notes</th></tr></thead>
+        <tbody>
+          {% for item in reports.maintenance %}
+          <tr><td>Maintenance</td><td>#{{ item.id }} - {{ item.asset.asset_code }}</td><td>{{ item.status }}</td><td>{{ item.issue_type }}</td></tr>
+          {% endfor %}
+          {% for item in reports.travel %}
+          <tr><td>Travel</td><td>{{ item.employee.full_name }} - {{ item.asset.asset_code }}</td><td>{{ item.status }}</td><td>{{ item.destination_country }}</td></tr>
+          {% endfor %}
+          {% for item in reports.returns %}
+          <tr><td>Return</td><td>{{ item.employee.full_name }} - {{ item.asset.asset_code }}</td><td>{{ item.exit_clearance_status }}</td><td>{{ item.reason }}</td></tr>
+          {% endfor %}
+          {% if reports.maintenance|length == 0 and reports.travel|length == 0 and reports.returns|length == 0 %}
+          <tr><td colspan="4"><div class="empty-state">No maintenance, travel, or return records available.</div></td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="surface">
+    <div class="section-head">
+      <h3>QR Verification Register</h3>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Asset</th><th>Result</th><th>Verifier</th><th>Notes</th></tr></thead>
+        <tbody>
+          {% for item in reports.verifications %}
+          <tr>
+            <td>{{ item.asset.asset_code }}</td>
+            <td>{{ item.result }}</td>
+            <td>{{ item.verified_by.full_name }}</td>
+            <td>{{ item.notes or "-" }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4"><div class="empty-state">No verification records available.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

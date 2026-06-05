@@ -1,0 +1,38 @@
+{% extends "public_base.html" %}
+{% set title = "CDIPD Asset Management" %}
+{% block content %}
+<div class="stack">
+  <section class="hero">
+    <div class="hero-panel">
+      <div class="kicker" style="color: rgba(243,245,238,0.66);">Digital Operations</div>
+      <div class="title" style="margin-top: 10px;">Assets. Policy. Audit.</div>
+      <div class="subtitle">One system for issue, sign, maintain, verify, and close.</div>
+      <div class="actions" style="margin-top: 24px;">
+        <a class="btn primary" href="/login" style="background: #fff; color: var(--primary-strong);">Open Workspace</a>
+        {% if policy_sample_available %}
+        <a class="btn ghost" href="/policy/reader" target="_blank" style="background: rgba(255,255,255,0.08); color: #fff; border-color: rgba(255,255,255,0.12);">View Policy</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="stack">
+      <section class="surface">
+        <div class="hero-grid" style="margin-top: 0;">
+          {% for item in hero_stats %}
+          <div class="metric">
+            <div class="number">{{ item.value }}</div>
+            <div class="help">{{ item.label }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="surface">
+        <div class="banner-frame">
+          <img src="{{ banner_url }}" alt="CDIPD Digital Asset Management banner">
+        </div>
+      </section>
+    </div>
+  </section>
+</div>
+{% endblock %}
